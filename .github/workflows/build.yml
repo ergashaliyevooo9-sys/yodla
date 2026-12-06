@@ -38,9 +38,15 @@ jobs:
           SRC=$(dirname "$(find /tmp/src -name pubspec.yaml | head -n 1)")
           echo "SRC=$SRC" >> "$GITHUB_ENV"
           cp -r "$SRC/lib" "$SRC/pubspec.yaml" .
-          if [ -f "$SRC/signing/debug.keystore" ]; then
+
+      - name: Doimiy imzo kalitini tiklash
+        run: |
+          if [ -f ci-signing/debug.keystore ]; then
             mkdir -p ~/.android
-            cp "$SRC/signing/debug.keystore" ~/.android/debug.keystore
+            cp ci-signing/debug.keystore ~/.android/debug.keystore
+            echo "Saqlangan kalit ishlatiladi"
+          else
+            echo "Birinchi yig'ish: kalit yaratiladi va saqlanadi"
           fi
 
       - name: Android loyihasini yaratish va sozlash
@@ -58,6 +64,18 @@ jobs:
       - name: Releases bo'limiga joylash
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Yodla v1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: Yodla v1.1.${{ github.run_number }}
           files: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Imzo kalitini repozitoriyada saqlash (faqat birinchi marta)
+        run: |
+          if [ ! -f ci-signing/debug.keystore ] && [ -f ~/.android/debug.keystore ]; then
+            mkdir -p ci-signing
+            cp ~/.android/debug.keystore ci-signing/debug.keystore
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add ci-signing/debug.keystore
+            git commit -m "Doimiy imzo kaliti [skip ci]"
+            git push
+          fi
